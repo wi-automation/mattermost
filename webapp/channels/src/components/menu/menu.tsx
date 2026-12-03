@@ -71,6 +71,7 @@ type MenuProps = {
      * @warning Make the styling of your components such a way that they don't need this handler
      */
     onToggle?: (isOpen: boolean) => void;
+    onExited?: () => void;
     onKeyDown?: (event: KeyboardEvent<HTMLDivElement>, forceCloseMenu?: () => void) => void;
     width?: string;
     isMenuOpen?: boolean;
@@ -277,7 +278,10 @@ export function Menu(props: Props) {
                     }}
                     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
                     // @ts-expect-error This exists in source code of mui, but its types are missing
-                    onTransitionExited={providerValue.handleClosed}
+                    onTransitionExited={() => {
+                        providerValue.handleClosed();
+                        props.menu.onExited?.();
+                    }}
                 >
                     {props.menuHeader}
                     <MuiMenuList

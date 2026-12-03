@@ -70,6 +70,7 @@ type Props = {
     isFlagged?: boolean;
     handleCommentClick?: React.EventHandler<any>;
     handleDropdownOpened: (open: boolean) => void;
+    handleDropdownClosed?: () => void;
     handleAddReactionClick?: (showEmojiPicker: boolean) => void;
     isMenuOpen?: boolean;
     isReadOnly?: boolean;
@@ -503,6 +504,7 @@ export class DotMenuClass extends React.PureComponent<Props, State> {
                     onKeyDown: this.handleMenuKeydown,
                     width: '264px',
                     onToggle: this.handleMenuToggle,
+                    onExited: this.props.handleDropdownClosed,
                 }}
                 menuButtonTooltip={{
                     text: formatMessage({id: 'post_info.dot_menu.tooltip.more', defaultMessage: 'More'}),

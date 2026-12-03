@@ -67,10 +67,11 @@ const PostOptions = (props: Props): JSX.Element => {
     const [showToolbar, setShowToolbar] = useState(false);
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
     const [showDotMenu, setShowDotMenu] = useState(false);
+    const [dotMenuClosing, setDotMenuClosing] = useState(false);
     const [showActionsMenu, setShowActionsMenu] = useState(false);
     const toolbarRef = useRef<HTMLDivElement>(null);
     const triggerRef = useRef<HTMLButtonElement | null>(null);
-    const nestedMenuOpen = showEmojiPicker || showDotMenu || showActionsMenu;
+    const nestedMenuOpen = showEmojiPicker || showDotMenu || dotMenuClosing || showActionsMenu;
     const toolbarOpen = showToolbar || nestedMenuOpen;
     const wasToolbarOpen = useRef(false);
     const {handleDropdownOpened} = props;
@@ -161,7 +162,14 @@ const PostOptions = (props: Props): JSX.Element => {
     }
 
     const handleDotMenuOpened = (open: boolean) => {
+        // Desktop menu actions run after the exit animation. Keep the toolbar
+        // mounted until those callbacks run, even if focus leaves the menu.
+        setDotMenuClosing(!open && showDotMenu);
         setShowDotMenu(open);
+    };
+
+    const handleDotMenuClosed = () => {
+        setDotMenuClosing(false);
     };
 
     const handleActionsMenuOpened = (open: boolean) => {
@@ -279,6 +287,7 @@ const PostOptions = (props: Props): JSX.Element => {
                 location={props.location}
                 isFlagged={props.isFlagged}
                 handleDropdownOpened={handleDotMenuOpened}
+                handleDropdownClosed={handleDotMenuClosed}
                 handleCommentClick={props.handleCommentClick}
                 handleAddReactionClick={toggleEmojiPicker}
                 isReadOnly={isReadOnly || channelIsArchived}

@@ -8,6 +8,8 @@ import type {DeepPartial} from '@mattermost/types/utilities';
 
 import {Posts} from 'mattermost-redux/constants';
 
+import * as PostActions from 'actions/post_actions';
+
 import mergeObjects from 'packages/mattermost-redux/test/merge_objects';
 import {act, fireEvent, renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 import a11y from 'utils/a11y_controller_instance';
@@ -57,6 +59,7 @@ describe('PostComponent', () => {
     describe('message actions toggle', () => {
         afterEach(async () => {
             await act(async () => a11y.cancelNavigation());
+            jest.restoreAllMocks();
         });
 
         const props: Props = {
@@ -111,6 +114,44 @@ describe('PostComponent', () => {
             fireEvent.mouseDown(menu);
             expect(toggle).toHaveAttribute('aria-expanded', 'true');
             expect(screen.getByTestId(`post-menu-${props.post.id}`)).toBeInTheDocument();
+        });
+
+        test('executes Reply after the extra-options menu closes', async () => {
+            const selectPost = jest.fn();
+            renderWithContext(
+                <PostComponent
+                    {...props}
+                    actions={{...props.actions, selectPostFromRightHandSideSearch: selectPost}}
+                />,
+            );
+
+            await act(async () => userEvent.click(screen.getByRole('button', {name: 'Post extra options'})));
+            await act(async () => userEvent.click(screen.getByTestId(`PostDotMenu-Button-${props.post.id}`)));
+            await act(async () => userEvent.click(await screen.findByRole('menuitem', {name: /Reply/})));
+
+            await waitFor(() => expect(selectPost).toHaveBeenCalledWith(props.post));
+            expect(selectPost).toHaveBeenCalledTimes(1);
+        });
+
+        test.each(['mouse', 'shortcut'])('executes Save Message after closing the menu with the %s', async (input) => {
+            const flagPost = jest.spyOn(PostActions, 'flagPost').mockReturnValue(async () => ({data: true}));
+            renderWithContext(<PostComponent {...props}/>);
+
+            await act(async () => userEvent.click(screen.getByRole('button', {name: 'Post extra options'})));
+            await act(async () => userEvent.click(screen.getByTestId(`PostDotMenu-Button-${props.post.id}`)));
+            const save = await screen.findByRole('menuitem', {name: /^Save/});
+
+            await act(async () => {
+                if (input === 'shortcut') {
+                    save.focus();
+                    userEvent.keyboard('s');
+                } else {
+                    userEvent.click(save);
+                }
+            });
+
+            await waitFor(() => expect(flagPost).toHaveBeenCalledWith(props.post.id));
+            expect(flagPost).toHaveBeenCalledTimes(1);
         });
 
         test('keeps the existing controls on mobile and in search results', () => {
